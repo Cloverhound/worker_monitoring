@@ -6,6 +6,7 @@ module WorkerMonitoring
   module Monitorable
     extend ActiveSupport::Concern
     include WorkerMonitoring::TenantLogging
+    include WorkerMonitoring::LogHelper
 
     TRIGGER_MANUAL = "manual".freeze
     TRIGGER_SCHEDULED = "scheduled".freeze
@@ -32,7 +33,9 @@ module WorkerMonitoring
           tenant = tenant_class.find_by(id: tenant_id)
 
           unless tenant
-            logger.error "[WorkerMonitoring] Tenant not found: job_name=#{job_name} tenant_id=#{tenant_id}"
+            log_error "Tenant not found",
+                      job_name: job_name,
+                      tenant_id: tenant_id
 
             context[:monitoring_error] = StandardError.new("Tenant not found")
             context[:monitoring_initialized] = false
@@ -67,9 +70,16 @@ module WorkerMonitoring
         end
 
         context[:monitoring_initialized] = true
-        logger.info "[WorkerMonitoring] Starting worker execution#{tenant_log_context(context[:tenant])}: job_name=#{job_name} tenant_id=#{tenant_id}"
+        log_info "Starting worker execution#{tenant_log_context(context[:tenant])}",
+                 job_name: job_name,
+                 tenant_id: tenant_id
       rescue StandardError => e
-        logger.warn "[WorkerMonitoring] MONITORING_SYSTEM_FAILURE: Failed to initialize worker monitoring: error=#{e.message} job_name=#{job_name} tenant_id=#{tenant_id} error_class=#{e.class.name}"
+        log_warn "MONITORING_SYSTEM_FAILURE: Failed to initialize worker monitoring",
+                 error: e.message,
+                 job_name: job_name,
+                 tenant_id: tenant_id,
+                 error_class: e.class.name,
+                 failure_type: "initialization_failed"
 
         context[:monitoring_error] = e
         context[:monitoring_initialized] = false
@@ -84,15 +94,23 @@ module WorkerMonitoring
       context[:monitored_worker_details] = details if details.present?
 
       if error
-        logger.error "[WorkerMonitoring] Worker failed: job_name=#{context[:job_name]} tenant_id=#{context[:tenant_id]} error=#{error.message}"
+        log_error "Worker failed",
+                  job_name: context[:job_name],
+                  tenant_id: context[:tenant_id],
+                  error: error.message
       else
-        logger.info "[WorkerMonitoring] Worker completed successfully#{tenant_log_context(context[:tenant])}: job_name=#{context[:job_name]} tenant_id=#{context[:tenant_id]}"
+        log_info "Worker completed successfully#{tenant_log_context(context[:tenant])}",
+                 job_name: context[:job_name],
+                 tenant_id: context[:tenant_id]
       end
     end
 
     def finalize_monitoring(context)
       unless context[:monitoring_initialized]
-        logger.error "[WorkerMonitoring] Monitoring was not properly initialized: job_name=#{context[:job_name]} tenant_id=#{context[:tenant_id]} error=#{context[:monitoring_error]&.message}"
+        log_error "Monitoring was not properly initialized",
+                  job_name: context[:job_name],
+                  tenant_id: context[:tenant_id],
+                  error: context[:monitoring_error]&.message
         return
       end
 
@@ -111,15 +129,16 @@ module WorkerMonitoring
 
         update_monitored_worker_summary(context)
       rescue StandardError => e
-        logger.warn "[WorkerMonitoring] MONITORING_SYSTEM_FAILURE: Failed to finalize worker monitoring: error=#{e.message} job_name=#{context[:job_name]} tenant_id=#{context[:tenant_id]} monitored_worker_id=#{context[:monitored_worker]&.id}"
+        log_warn "MONITORING_SYSTEM_FAILURE: Failed to finalize worker monitoring",
+                 error: e.message,
+                 job_name: context[:job_name],
+                 tenant_id: context[:tenant_id],
+                 monitored_worker_id: context[:monitored_worker]&.id,
+                 failure_type: "finalization_failed"
       end
     end
 
     private
-
-    def logger
-      WorkerMonitoring.configuration.resolved_logger
-    end
 
     def update_monitored_worker_summary(context)
       return unless context[:monitored_worker]
@@ -151,7 +170,12 @@ module WorkerMonitoring
           MonitoredWorker.update_counters(context[:monitored_worker].id, counter_updates)
         end
       rescue StandardError => e
-        logger.warn "[WorkerMonitoring] MONITORING_SYSTEM_FAILURE: Failed to update monitored worker summary: error=#{e.message} job_name=#{context[:job_name]} tenant_id=#{context[:tenant_id]} monitored_worker_id=#{context[:monitored_worker]&.id}"
+        log_warn "MONITORING_SYSTEM_FAILURE: Failed to update monitored worker summary",
+                 error: e.message,
+                 job_name: context[:job_name],
+                 tenant_id: context[:tenant_id],
+                 monitored_worker_id: context[:monitored_worker]&.id,
+                 failure_type: "summary_update_failed"
       end
     end
 
