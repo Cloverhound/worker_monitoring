@@ -19,23 +19,14 @@ module WorkerMonitoring
       context[:run_metadata][:tenant_name] = tenant.name
       context[:run_metadata].merge!(initial_metadata) if initial_metadata.present?
 
-      logger.info "Starting #{job_name} for tenant#{tenant_log_context(tenant)}",
-                  job_name: job_name,
-                  tenant_id: tenant.id,
-                  tenant_name: tenant.name
+      logger.info "[WorkerMonitoring] Starting #{job_name} for tenant#{tenant_log_context(tenant)}: tenant_id=#{tenant.id} tenant_name=#{tenant.name}"
 
       result = yield tenant, context
 
       complete_monitoring(context, MonitoredWorkerRun::STATUS_SUCCESS)
       result
     rescue StandardError => e
-      logger.error "Error running #{job_name} for tenant#{tenant_log_context(tenant)}",
-                   job_name: job_name,
-                   tenant_id: tenant&.id,
-                   tenant_name: tenant&.name,
-                   error_class: e.class.name,
-                   error_message: e.message,
-                   backtrace: e.backtrace&.first(10)
+      logger.error "[WorkerMonitoring] Error running #{job_name} for tenant#{tenant_log_context(tenant)}: tenant_id=#{tenant&.id} error_class=#{e.class.name} error_message=#{e.message}"
 
       complete_monitoring(context, MonitoredWorkerRun::STATUS_FAILED, error: e) if context
 
