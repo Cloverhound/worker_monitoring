@@ -1,0 +1,24 @@
+# frozen_string_literal: true
+
+WorkerMonitoring.configure do |config|
+<%- if tenant_enabled? -%>
+  # Tenant/organization scoping
+  config.tenant_class = "<%= tenant_class %>"
+  config.tenant_foreign_key = :<%= tenant_foreign_key %>
+<%- else -%>
+  # Tenant/organization scoping (disabled)
+  # Uncomment and configure if you want to scope workers to a tenant model:
+  # config.tenant_class = "Organization"
+  # config.tenant_foreign_key = :organization_id
+<%- end -%>
+
+  # Table names (defaults shown)
+  # config.worker_table_name = :monitored_workers
+  # config.run_table_name = :monitored_worker_runs
+
+  # Logger (defaults to Rails.logger)
+  # config.logger = Rails.logger
+
+  # Custom log context formatter
+  # config.log_context_formatter = ->(tenant) { " - #{tenant.name} (#{tenant.id})" }
+end

@@ -1,0 +1,27 @@
+class CreateMonitoredWorkers < ActiveRecord::Migration[<%= ActiveRecord::Migration.current_version %>]
+  def change
+    create_table :monitored_workers do |t|
+      t.string :job
+<%- if tenant_enabled? -%>
+      t.bigint :<%= tenant_foreign_key %>
+<%- end -%>
+      t.string :tenant_name
+      t.string :last_status
+      t.datetime :last_execution_time
+      t.datetime :last_successful_execution_time
+      t.jsonb :error
+      t.jsonb :details, default: {}, null: false
+      t.integer :total_runs_count, default: 0, null: false
+      t.integer :success_runs_count, default: 0, null: false
+      t.integer :failed_runs_count, default: 0, null: false
+
+      t.timestamps
+    end
+
+<%- if tenant_enabled? -%>
+    add_index :monitored_workers, [:job, :<%= tenant_foreign_key %>], unique: true
+<%- else -%>
+    add_index :monitored_workers, :job, unique: true
+<%- end -%>
+  end
+end
