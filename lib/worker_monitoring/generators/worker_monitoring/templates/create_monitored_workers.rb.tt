@@ -5,7 +5,6 @@ class CreateMonitoredWorkers < ActiveRecord::Migration[<%= ActiveRecord::Migrati
 <%- if tenant_enabled? -%>
       t.bigint :<%= tenant_foreign_key %>
 <%- end -%>
-      t.string :tenant_name
       t.string :last_status
       t.datetime :last_execution_time
       t.datetime :last_successful_execution_time

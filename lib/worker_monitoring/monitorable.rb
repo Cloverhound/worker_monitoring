@@ -45,9 +45,7 @@ module WorkerMonitoring
           context[:monitored_worker] = MonitoredWorker.find_or_create_by(
             job: job_name,
             WorkerMonitoring.configuration.tenant_foreign_key => tenant_id
-          ) do |mw|
-            mw.tenant_name = tenant.name
-          end
+          )
 
           context[:tenant] = tenant
 
@@ -59,9 +57,7 @@ module WorkerMonitoring
           context[:monitored_worker] = MonitoredWorker.find_or_create_by(
             job: job_name,
             WorkerMonitoring.configuration.tenant_foreign_key => nil
-          ) do |mw|
-            mw.tenant_name = "Global Job"
-          end
+          )
 
           context[:current_run] = context[:monitored_worker].start_run!(
             triggered_by: triggered_by_source,

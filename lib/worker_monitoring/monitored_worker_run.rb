@@ -15,7 +15,6 @@ module WorkerMonitoring
 
     VALID_STATUSES = [STATUS_SUCCESS, STATUS_FAILED, STATUS_SKIPPED, STATUS_RUNNING].freeze
 
-    validates :job_name, presence: true
     validates :status, presence: true, inclusion: { in: VALID_STATUSES }
     validates :started_at, presence: true
 
@@ -24,10 +23,11 @@ module WorkerMonitoring
     scope :failed, -> { where(status: STATUS_FAILED) }
     scope :running, -> { where(status: STATUS_RUNNING) }
     scope :completed, -> { where.not(status: STATUS_RUNNING) }
-    scope :for_job, ->(job_name) { where(job_name: job_name) }
     scope :in_date_range, ->(start_date, end_date) { where(started_at: start_date..end_date) }
 
     before_save :calculate_duration
+
+    delegate :job, to: :monitored_worker
 
     class << self
       def table_name
@@ -37,6 +37,10 @@ module WorkerMonitoring
       def for_tenant(tenant_id)
         tenant_fk = WorkerMonitoring.configuration.tenant_foreign_key
         where(tenant_fk => tenant_id)
+      end
+
+      def for_job(job_name)
+        joins(:monitored_worker).where(monitored_workers: { job: job_name })
       end
 
       def average_duration_ms(job_name: nil, tenant_id: nil)

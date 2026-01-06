@@ -135,6 +135,7 @@ Tracks individual executions:
 ```ruby
 run = WorkerMonitoring::MonitoredWorkerRun.last
 run.status        # => "success"
+run.job           # => "Sync Users" (delegated from monitored_worker)
 run.duration_ms   # => 1234
 run.metadata      # => { "users_synced" => 100, "api_calls" => 5 }
 run.error_context # => nil (or { "message" => "...", "class" => "...", "backtrace" => [...] })

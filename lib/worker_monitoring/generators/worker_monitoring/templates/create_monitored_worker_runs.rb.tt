@@ -5,7 +5,6 @@ class CreateMonitoredWorkerRuns < ActiveRecord::Migration[<%= ActiveRecord::Migr
 <%- if tenant_enabled? -%>
       t.bigint :<%= tenant_foreign_key %>
 <%- end -%>
-      t.string :job_name, null: false
       t.string :status, null: false, default: "running"
       t.string :triggered_by, default: "scheduled"
       t.string :sidekiq_jid

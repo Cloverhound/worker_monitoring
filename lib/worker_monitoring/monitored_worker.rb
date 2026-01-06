@@ -68,7 +68,6 @@ module WorkerMonitoring
 
       monitored_worker_runs.create!(
         tenant_fk => tenant_id_value,
-        job_name: job,
         status: STATUS_RUNNING,
         started_at: Time.current,
         triggered_by: triggered_by,
